@@ -28,8 +28,23 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // Não coloque nenhum código entre createServerClient e getClaims.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const usuario = data?.claims;
+  const caminho = request.nextUrl.pathname;
+
+  // Sem login: só pode acessar a tela de login
+  if (!usuario && !caminho.startsWith("/login")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    return NextResponse.redirect(url);
+  }
+
+  // Já logado: não faz sentido ver a tela de login de novo
+  if (usuario && caminho.startsWith("/login")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/painel";
+    return NextResponse.redirect(url);
+  }
 
   return supabaseResponse;
 }
