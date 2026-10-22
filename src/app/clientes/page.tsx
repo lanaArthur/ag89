@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export default function ClientesPage() {
   return (
-    <main className="mx-auto max-w-2xl p-8">
+    <main className="mx-auto w-full max-w-2xl p-8">
       <Link href="/painel" className="text-sm text-foreground/60 hover:underline">
         ← Voltar ao painel
       </Link>
