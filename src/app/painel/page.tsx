@@ -23,6 +23,32 @@ async function UsuarioLogado() {
   await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
+  const usuarioId = data?.claims.sub;
 
-  return <p>Logado como {data?.claims.email}</p>;
+  if (!usuarioId) {
+    return null;
+  }
+
+  const { data: perfil } = await supabase
+    .from("perfis")
+    .select("nome, perfil_setores(setor, nivel)")
+    .eq("id", usuarioId)
+    .single();
+
+  if (!perfil) {
+    return <p>Seu usuário ainda não tem perfil. Fale com o ADM da agência.</p>;
+  }
+
+  return (
+    <div className="text-center">
+      <p>Olá, {perfil.nome}!</p>
+      <ul className="mt-2 text-sm text-foreground/70">
+        {perfil.perfil_setores.map((s) => (
+          <li key={s.setor}>
+            {s.setor} ({s.nivel})
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
