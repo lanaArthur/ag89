@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sair } from "./actions";
+import Link from "next/link";
 
 export default function PainelPage() {
   return (
@@ -10,6 +11,12 @@ export default function PainelPage() {
       <Suspense fallback={<p>Carregando...</p>}>
         <UsuarioLogado />
       </Suspense>
+            <Link
+        href="/clientes"
+        className="rounded-md bg-foreground px-3 py-2 font-medium text-background"
+      >
+        Ver clientes
+      </Link>
       <form action={sair}>
         <button className="rounded-md border border-foreground/20 px-3 py-2">
           Sair
