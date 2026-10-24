@@ -1,7 +1,12 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { alternarAtivo, editarUsuario, type Resultado } from "./actions";
+import {
+  alternarAtivo,
+  editarUsuario,
+  redefinirSenha,
+  type Resultado,
+} from "./actions";
 import { rotuloNivel, rotuloSetor } from "@/lib/rotulos";
 import { Campo, CamposCrachas, type Cliente } from "./campos";
 
@@ -33,6 +38,11 @@ export function LinhaUsuario({ usuario: u, clientes, souEu }: Props) {
       }
       return novoResultado;
     },
+    null
+  );
+
+  const [resultadoSenha, acaoRedefinir, redefinindo] = useActionState(
+    redefinirSenha,
     null
   );
 
@@ -136,7 +146,7 @@ export function LinhaUsuario({ usuario: u, clientes, souEu }: Props) {
         )}
       </div>
 
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setEditando(true)}
@@ -144,6 +154,28 @@ export function LinhaUsuario({ usuario: u, clientes, souEu }: Props) {
         >
           Editar
         </button>
+
+        {!souEu && (
+          <form action={acaoRedefinir}>
+            <input type="hidden" name="id" value={u.id} />
+            <button
+              disabled={redefinindo}
+              onClick={(evento) => {
+                if (
+                  !confirm(
+                    `Gerar uma nova senha provisória para ${u.nome}? A senha atual deixa de funcionar.`
+                  )
+                ) {
+                  evento.preventDefault();
+                }
+              }}
+              className="rounded-md border border-foreground/20 px-3 py-1 text-sm disabled:opacity-50"
+            >
+              {redefinindo ? "Gerando..." : "Redefinir senha"}
+            </button>
+          </form>
+        )}
+
         {!souEu && (
           <form action={alternarAtivo}>
             <input type="hidden" name="id" value={u.id} />
@@ -167,6 +199,18 @@ export function LinhaUsuario({ usuario: u, clientes, souEu }: Props) {
 
       {resultado?.sucesso && (
         <p className="mt-2 text-sm text-green-400">{resultado.sucesso}</p>
+      )}
+
+      {resultadoSenha?.sucesso && (
+        <p className="mt-2 rounded-md bg-yellow-500/15 px-3 py-2 text-sm text-yellow-300">
+          Nova senha provisória de {u.nome}:{" "}
+          <code className="select-all font-bold">{resultadoSenha.sucesso}</code>
+          <br />
+          Anote agora e passe para a pessoa: ela não será mostrada de novo.
+        </p>
+      )}
+      {resultadoSenha?.erro && (
+        <p className="mt-2 text-sm text-red-500">{resultadoSenha.erro}</p>
       )}
     </li>
   );

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gerarSenha } from "@/lib/senha";
 
 export type Resultado = { erro?: string; sucesso?: string } | null;
 
@@ -81,7 +82,7 @@ export async function criarUsuario(
     email_confirm: true,
     app_metadata: { precisa_trocar_senha: true },
   });
-  
+
   if (erroConta || !criado.user) {
     if (erroConta?.code === "email_exists") {
       return { erro: "Já existe uma conta com esse e-mail." };
@@ -241,4 +242,39 @@ export async function alternarAtivo(formData: FormData) {
   // Registra a situação no perfil, para aparecer nas listas
   await supabase.from("perfis").update({ ativo: ativar }).eq("id", id);
   revalidatePath("/adm/usuarios");
+}
+
+// ---------- Redefinir senha ----------
+
+export async function redefinirSenha(
+  _estadoAnterior: Resultado,
+  formData: FormData
+): Promise<Resultado> {
+  const id = String(formData.get("id"));
+
+  const { supabase, meuId, souAdm } = await conferirAdm();
+  if (!souAdm) {
+    return { erro: "Apenas o ADM pode redefinir senhas." };
+  }
+  if (id === meuId) {
+    return { erro: "Você não pode redefinir a sua própria senha por aqui." };
+  }
+
+  // Nova senha provisória, gerada no servidor e mostrada uma única vez
+  const novaSenha = gerarSenha();
+
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.updateUserById(id, {
+    password: novaSenha,
+    app_metadata: { precisa_trocar_senha: true },
+  });
+  if (error) {
+    console.error("Erro ao redefinir senha:", error);
+    return { erro: "Não foi possível redefinir a senha." };
+  }
+
+  await supabase.from("perfis").update({ precisa_trocar_senha: true }).eq("id", id);
+
+  revalidatePath("/adm/usuarios");
+  return { sucesso: novaSenha };
 }

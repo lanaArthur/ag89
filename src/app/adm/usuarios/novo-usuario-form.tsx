@@ -3,13 +3,9 @@
 import { startTransition, useActionState, useState } from "react";
 import { criarUsuario, type Resultado } from "./actions";
 import { Campo, CamposCrachas, type Cliente } from "./campos";
-
+import { gerarSenha } from "@/lib/senha";
 // Senha aleatória de 10 caracteres, sem letras que se confundem (l, I, O, 0, 1)
-function gerarSenha() {
-  const caracteres = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const sorteio = crypto.getRandomValues(new Uint32Array(10));
-  return Array.from(sorteio, (n) => caracteres[n % caracteres.length]).join("");
-}
+
 
 export function NovoUsuarioForm({ clientes }: { clientes: Cliente[] }) {
   const [aberto, setAberto] = useState(false);
