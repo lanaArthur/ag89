@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rotuloNivel, rotuloSetor } from "@/lib/rotulos";
+import { NovoUsuarioForm } from "./novo-usuario-form";
 
 type Usuario = {
   id: string;
@@ -16,10 +17,27 @@ type Usuario = {
 
 export default function AdmUsuariosPage() {
   return (
-    <Suspense fallback={<p>Carregando...</p>}>
-      <ListaUsuarios />
-    </Suspense>
+    <div className="flex flex-col gap-8">
+      <Suspense fallback={null}>
+        <AreaNovoUsuario />
+      </Suspense>
+      <Suspense fallback={<p>Carregando...</p>}>
+        <ListaUsuarios />
+      </Suspense>
+    </div>
   );
+}
+
+async function AreaNovoUsuario() {
+  await connection();
+  const supabase = await createClient();
+  const { data: clientes } = await supabase
+    .from("clientes")
+    .select("id, nome")
+    .eq("arquivado", false)
+    .order("nome");
+
+  return <NovoUsuarioForm clientes={clientes ?? []} />;
 }
 
 async function ListaUsuarios() {
@@ -36,6 +54,7 @@ async function ListaUsuarios() {
     console.error("Erro ao listar usuários:", error);
     return <p className="text-red-500">Erro ao carregar os usuários.</p>;
   }
+
   const usuarios = data as unknown as Usuario[];
 
   return (
