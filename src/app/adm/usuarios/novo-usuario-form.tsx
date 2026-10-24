@@ -1,12 +1,8 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { criarUsuario, type ResultadoCriacao } from "./actions";
-import { rotuloSetor } from "@/lib/rotulos";
-
-type Cliente = { id: string; nome: string };
-
-const SETORES = ["adm", "planejamento", "criacao", "cliente"];
+import { criarUsuario, type Resultado } from "./actions";
+import { Campo, CamposCrachas, type Cliente } from "./campos";
 
 // Senha aleatória de 10 caracteres, sem letras que se confundem (l, I, O, 0, 1)
 function gerarSenha() {
@@ -17,31 +13,19 @@ function gerarSenha() {
 
 export function NovoUsuarioForm({ clientes }: { clientes: Cliente[] }) {
   const [aberto, setAberto] = useState(false);
-  const [setores, setSetores] = useState<string[]>([]);
   const [senha, setSenha] = useState("");
 
   const [resultado, formAction, salvando] = useActionState(
-    async (anterior: ResultadoCriacao, formData: FormData) => {
+    async (anterior: Resultado, formData: FormData) => {
       const novoResultado = await criarUsuario(anterior, formData);
       if (novoResultado?.sucesso) {
         setAberto(false);
-        setSetores([]);
         setSenha("");
       }
       return novoResultado;
     },
     null
   );
-
-  const ehCliente = setores.includes("cliente");
-
-  function alternarSetor(setor: string) {
-    setSetores((atuais) =>
-      atuais.includes(setor)
-        ? atuais.filter((s) => s !== setor)
-        : [...atuais, setor]
-    );
-  }
 
   return (
     <section>
@@ -96,50 +80,7 @@ export function NovoUsuarioForm({ clientes }: { clientes: Cliente[] }) {
             </label>
           </div>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Setores</legend>
-            {SETORES.map((setor) => {
-              const marcado = setores.includes(setor);
-              return (
-                <div key={setor} className="flex items-center gap-3">
-                  <label className="flex w-40 items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      name="setores"
-                      value={setor}
-                      checked={marcado}
-                      onChange={() => alternarSetor(setor)}
-                    />
-                    {rotuloSetor[setor]}
-                  </label>
-                  {marcado && setor !== "cliente" && (
-                    <select
-                      name={`nivel_${setor}`}
-                      defaultValue="membro"
-                      className="rounded-md border border-foreground/20 bg-background px-2 py-1 text-sm"
-                    >
-                      <option value="membro">Membro</option>
-                      <option value="gestor">Gestor</option>
-                    </select>
-                  )}
-                </div>
-              );
-            })}
-          </fieldset>
-
-          {ehCliente && (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-sm font-medium">
-                Marca(s) que a pessoa pode acessar
-              </legend>
-              {clientes.map((cliente) => (
-                <label key={cliente.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="clientes" value={cliente.id} />
-                  {cliente.nome}
-                </label>
-              ))}
-            </fieldset>
-          )}
+          <CamposCrachas clientes={clientes} />
 
           {resultado?.erro && <p className="text-sm text-red-500">{resultado.erro}</p>}
 
@@ -162,20 +103,5 @@ export function NovoUsuarioForm({ clientes }: { clientes: Cliente[] }) {
         </form>
       )}
     </section>
-  );
-}
-
-function Campo({
-  rotulo,
-  ...props
-}: { rotulo: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      {rotulo}
-      <input
-        {...props}
-        className="rounded-md border border-foreground/20 bg-transparent px-3 py-2"
-      />
-    </label>
   );
 }
