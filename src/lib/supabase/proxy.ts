@@ -1,6 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+// Redireciona levando junto os cookies de sessão que o Supabase possa ter renovado
+function redirecionar(
+  request: NextRequest,
+  caminho: string,
+  respostaSupabase: NextResponse
+) {
+  const url = request.nextUrl.clone();
+  url.pathname = caminho;
+  const resposta = NextResponse.redirect(url);
+  respostaSupabase.cookies.getAll().forEach((cookie) => resposta.cookies.set(cookie));
+  return resposta;
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -28,36 +41,40 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
+  // Não coloque nenhum código entre createServerClient e getClaims.
   const { data } = await supabase.auth.getClaims();
   const usuario = data?.claims;
   const caminho = request.nextUrl.pathname;
 
-  // Sem login: só pode acessar a tela de login
-  if (!usuario && !caminho.startsWith("/login")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+  // 1. Sem login: só pode acessar a tela de login
+  if (!usuario) {
+    if (caminho.startsWith("/login")) {
+      return supabaseResponse;
+    }
+    return redirecionar(request, "/login", supabaseResponse);
   }
 
-  // Já logado: não faz sentido ver a tela de login de novo
-  if (usuario && caminho.startsWith("/login")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/painel";
-    return NextResponse.redirect(url);
+  // 2. Já logado: não faz sentido ver a tela de login de novo
+  if (caminho.startsWith("/login")) {
+    return redirecionar(request, "/painel", supabaseResponse);
   }
 
-  return supabaseResponse;
-    // Área do ADM: só quem tem crachá do ADM
-  if (usuario && caminho.startsWith("/adm")) {
+  // 3. Senha provisória: enquanto não trocar, só pode ficar na tela de troca
+  const precisaTrocar = usuario.app_metadata?.precisa_trocar_senha === true;
+  if (precisaTrocar && !caminho.startsWith("/trocar-senha")) {
+    return redirecionar(request, "/trocar-senha", supabaseResponse);
+  }
+  if (!precisaTrocar && caminho.startsWith("/trocar-senha")) {
+    return redirecionar(request, "/painel", supabaseResponse);
+  }
+
+  // 4. Área do ADM: só quem tem crachá do ADM
+  if (caminho.startsWith("/adm")) {
     const { data: souAdm } = await supabase.rpc("tenho_setor", { s: "adm" });
-
     if (!souAdm) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/painel";
-      return NextResponse.redirect(url);
+      return redirecionar(request, "/painel", supabaseResponse);
     }
   }
 
   return supabaseResponse;
-
 }

@@ -79,8 +79,9 @@ export async function criarUsuario(
     email,
     password: senha,
     email_confirm: true,
+    app_metadata: { precisa_trocar_senha: true },
   });
-
+  
   if (erroConta || !criado.user) {
     if (erroConta?.code === "email_exists") {
       return { erro: "Já existe uma conta com esse e-mail." };
