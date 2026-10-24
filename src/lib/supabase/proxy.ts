@@ -47,4 +47,17 @@ export async function updateSession(request: NextRequest) {
   }
 
   return supabaseResponse;
+    // Área do ADM: só quem tem crachá do ADM
+  if (usuario && caminho.startsWith("/adm")) {
+    const { data: souAdm } = await supabase.rpc("tenho_setor", { s: "adm" });
+
+    if (!souAdm) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/painel";
+      return NextResponse.redirect(url);
+    }
+  }
+
+  return supabaseResponse;
+
 }
