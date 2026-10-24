@@ -23,6 +23,7 @@ async function ListaClientes() {
   const { data: clientes, error } = await supabase
     .from("clientes")
     .select("id, nome")
+    .eq("arquivado", false)
     .order("nome");
 
   if (error) {
