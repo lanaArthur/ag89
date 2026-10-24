@@ -27,6 +27,7 @@ async function ListaClientes() {
     .order("nome");
 
   if (error) {
+    console.error("Erro ao listar clientes:", error);
     return <p className="mt-6 text-red-500">Erro ao carregar os clientes.</p>;
   }
 
@@ -37,11 +38,13 @@ async function ListaClientes() {
   return (
     <ul className="mt-6 flex flex-col gap-2">
       {clientes.map((cliente) => (
-        <li
-          key={cliente.id}
-          className="rounded-lg border border-foreground/20 px-4 py-3"
-        >
-          {cliente.nome}
+        <li key={cliente.id}>
+          <Link
+            href={`/clientes/${cliente.id}`}
+            className="block rounded-lg border border-foreground/20 px-4 py-3 hover:bg-foreground/5"
+          >
+            {cliente.nome}
+          </Link>
         </li>
       ))}
     </ul>
